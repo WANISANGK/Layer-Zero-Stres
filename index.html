@@ -1,35 +1,41 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Relatório Diário de Obra - RDO Aço</title>
+    <title>As-Built CAD - Gerador Planta & Perfil (SIRGAS 2000 / UTM)</title>
 
-    <!-- Tailwind -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-    <!-- Fonte -->
+    <!-- Fontes -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Montserrat', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
                     colors: {
-                        aco: {
-                            50: '#f8fafc',
-                            100: '#f1f5f9',
-                            500: '#475569',
-                            700: '#334155',
+                        blueprint: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                            800: '#1e3a8a',
                             900: '#0f172a',
-                            spark: '#f59e0b'
+                            cyan: '#0891b2'
                         }
                     }
                 }
@@ -39,872 +45,1134 @@
 
     <style>
         * { box-sizing: border-box; }
-        body { font-family: 'Inter', sans-serif; }
-        .image-preview-card img { width: 100%; height: 120px; object-fit: cover; display: block; border-radius: 0.375rem; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            background-image: 
+                linear-gradient(to right, rgba(29, 78, 216, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(29, 78, 216, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        header.blueprint-header {
+            background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 55%, #0891b2 100%);
+            border-bottom: 3px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+        }
+
+        .cad-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+        }
+
+        .section-title {
+            position: relative;
+            padding-bottom: 0.65rem;
+            border-bottom: 1px solid #e2e8f0;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -1px;
+            width: 54px;
+            height: 3px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #1d4ed8, #06b6d4);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+
+        /* Estilo de tela CAD para o preview */
+        .cad-viewport {
+            background-color: #0b1120;
+            background-image:
+                linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+            background-size: 20px 20px;
+            border: 2px solid #1e293b;
+        }
 
         @media print {
             .no-print { display: none !important; }
-            body { background: white !important; color: black !important; }
-            main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
-            #formTab { display: block !important; }
-            #historyTab { display: none !important; }
-
-            .print-card {
-                border: 1px solid #cbd5e1 !important;
-                box-shadow: none !important;
-                page-break-inside: avoid;
-                margin-bottom: 1rem !important;
-            }
-
-            input, select, textarea {
-                border: none !important;
-                background: transparent !important;
-                appearance: none !important;
-                padding: 0 !important;
-                font-weight: 600 !important;
-            }
-
-            input[type="file"] { display: none !important; }
-            .image-preview-card img { height: 160px !important; object-fit: contain !important; }
-            .row-remove-btn { display: none !important; }
-            .add-row-btn { display: none !important; }
+            body { background: white !important; }
+            .cad-card { box-shadow: none !important; border: 1px solid #94a3b8 !important; page-break-inside: avoid; }
         }
     </style>
 </head>
+<body class="text-slate-800 min-h-screen pb-12">
 
-<body class="bg-slate-100 text-slate-800 min-h-screen">
-
-<!-- HEADER -->
-<header class="bg-gradient-to-r from-aco-900 via-aco-700 to-slate-900 text-white shadow-md sticky top-0 z-50 no-print">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
-        <div class="flex items-center gap-3">
-            <div class="bg-aco-spark p-2.5 rounded-xl text-xl flex items-center justify-center">
-                <i class="fa-solid fa-fire"></i>
+    <!-- HEADER BLUEPRINT -->
+    <header class="blueprint-header text-white sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-sky-500/20 border border-sky-400/40 p-2.5 rounded-xl">
+                    <i class="fa-solid fa-compass-drafting text-2xl text-sky-300"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display font-bold text-base sm:text-lg tracking-tight">AS-BUILT CAD STUDIO</h1>
+                        <span class="bg-sky-500/25 border border-sky-400/40 text-sky-200 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full">SIRGAS 2000 / UTM</span>
+                    </div>
+                    <p class="text-xs text-slate-300">Automação de Planta Baixa, Estaqueamento e Perfil Longitudinal</p>
+                </div>
             </div>
-            <div>
-                <h1 class="font-bold text-lg leading-tight">
-                    Relatório Diário de Obra - RDO
-                    <span class="bg-aco-spark text-[10px] px-2 py-0.5 rounded-full">AÇO</span>
-                </h1>
-                <p class="text-xs text-slate-300">Rede de Gás — Tubulação de Aço</p>
+
+            <div class="flex items-center gap-2">
+                <button type="button" id="btnTabEditor" onclick="switchTab('editorTab')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white/25 hover:bg-white/35 transition">
+                    <i class="fa-solid fa-drafting-compass mr-1"></i> Projeto & Lançamento
+                </button>
+                <button type="button" id="btnTabHistory" onclick="switchTab('historyTab')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 transition">
+                    <i class="fa-solid fa-folder-open mr-1"></i> Trechos Salvos
+                    <span id="historyBadge" class="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ml-1">0</span>
+                </button>
             </div>
         </div>
+    </header>
 
-        <div class="flex gap-2">
-            <button type="button" id="btnTabForm" onclick="switchTab('formTab')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/30 hover:bg-white/40">
-                <i class="fa-solid fa-pen-to-square"></i> Formulário
-            </button>
-            <button type="button" id="btnTabHistory" onclick="switchTab('historyTab')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20">
-                <i class="fa-solid fa-database"></i> Histórico
-                <span id="historyBadge" class="bg-aco-spark text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
-            </button>
+    <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- ABA EDITOR -->
+        <div id="editorTab" class="space-y-6">
+
+            <!-- BARRA DE STATUS & EXPORTAÇÃO RÁPIDA -->
+            <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-md flex flex-wrap justify-between items-center gap-3 no-print">
+                <div class="flex flex-wrap items-center gap-4 text-xs">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 font-mono font-bold">
+                        <i class="fa-solid fa-globe"></i> SIRGAS 2000 / UTM
+                    </span>
+                    <span id="summaryDistance" class="font-mono text-slate-300">Extensão Calculada: <strong class="text-emerald-400">0,00 m</strong></span>
+                    <span id="summaryAzimuth" class="font-mono text-slate-300">Azimute: <strong class="text-sky-400">0° 00' 00"</strong></span>
+                    <span id="autoSaveBadge" class="text-[11px] text-slate-400"><i class="fa-solid fa-check text-emerald-400 mr-1"></i>Pronto</span>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="exportDXF()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-code"></i> Baixar .DXF (AutoCAD)
+                    </button>
+                    <button type="button" onclick="exportSCR()" class="px-3.5 py-2 bg-cyan-700 hover:bg-cyan-600 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition" title="Script direto para linha de comando do AutoCAD">
+                        <i class="fa-solid fa-terminal"></i> Script .SCR
+                    </button>
+                    <button type="button" onclick="saveCurrentProject()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-floppy-disk"></i> Salvar Trecho
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1. IDENTIFICAÇÃO E COORDENADAS UTM -->
+            <section class="cad-card p-5">
+                <h2 class="section-title text-xs font-bold uppercase text-slate-700 tracking-wider mb-4">
+                    <i class="fa-solid fa-location-crosshairs text-blue-600 mr-1.5"></i> 1. Identificação & Coordenadas SIRGAS 2000 / UTM
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Projeto / Obra *</label>
+                        <input type="text" id="projNome" list="listaProjetosDatalist" placeholder="Digite ou selecione o projeto..." class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-semibold">
+                        <datalist id="listaProjetosDatalist">
+                            <option value="ALUGREEN"><option value="ALVORADA"><option value="ATACADO VEM">
+                            <option value="BARCELONA"><option value="BARCELONA COMPLEMENTO"><option value="BENTO FERREIRA">
+                            <option value="CENTRO"><option value="CMEI - MARLENE ORLENDE SIMONETTI">
+                            <option value="EXTRABOM CAMPO GRANDE"><option value="G2"><option value="G3">
+                            <option value="GIARDINO DI BALI"><option value="HOSPITAL SÃO MATEUS">
+                            <option value="JACARAIPE"><option value="JACARAIPE - JARDIM ATLANTICO">
+                            <option value="JACARAIPE RECANTO"><option value="MANGUINHOS">
+                            <option value="PARKLOG ARACRUZ - FASE 1 SPINASSE"><option value="PORTO CANOA">
+                            <option value="PORTO CANOA COMPLEMENTO"><option value="PRAIA DE ITAPARICA">
+                            <option value="QUINTA DO JATOBÁ"><option value="REMANEJAMENTO ALTO LAJE">
+                            <option value="REMANEJAMENTO ERS CANTO DO SOL"><option value="SAN ANDRES">
+                            <option value="SOTECO - ETAPA I"><option value="SOTECO - ETAPA II">
+                        </datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Trecho / Rua</label>
+                        <input type="text" id="projTrecho" placeholder="Ex: Trecho 01 - Av. Principal" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Fuso UTM (SIRGAS 2000)</label>
+                        <select id="utmZona" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-mono font-semibold">
+                            <option value="24S" selected>Fuso 24S (ES / Leste BR)</option>
+                            <option value="23S">Fuso 23S (RJ / SP / MG)</option>
+                            <option value="22S">Fuso 22S (Sul / Centro)</option>
+                            <option value="25S">Fuso 25S (Nordeste)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- ESTACA INICIAL E FINAL -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- INICIAL -->
+                    <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold text-blue-900 uppercase"><i class="fa-solid fa-play text-emerald-600 mr-1"></i> Ponto / Estaca Inicial</span>
+                            <span class="text-[10px] font-mono bg-blue-100 text-blue-800 px-2 py-0.5 rounded">ORIGEM</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Estaca Ini.</label>
+                                <input type="number" id="estacaIni" value="0" min="0" oninput="recalculateGeometry()" class="w-full text-xs font-mono p-2 border border-slate-300 rounded-lg bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">+ Metros</label>
+                                <input type="number" id="metroIni" value="0" min="0" max="19.99" step="0.01" oninput="recalculateGeometry()" class="w-full text-xs font-mono p-2 border border-slate-300 rounded-lg bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Este (E / X) m *</label>
+                                <input type="number" id="coordE1" value="365120.000" step="0.001" oninput="recalculateGeometry()" class="w-full text-xs font-mono p-2 border border-slate-300 rounded-lg bg-white font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Norte (N / Y) m *</label>
+                                <input type="number" id="coordN1" value="7765400.000" step="0.001" oninput="recalculateGeometry()" class="w-full text-xs font-mono p-2 border border-slate-300 rounded-lg bg-white font-semibold">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FINAL -->
+                    <div class="bg-cyan-50/60 border border-cyan-200 rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold text-cyan-900 uppercase"><i class="fa-solid fa-flag-checkered text-red-600 mr-1"></i> Ponto / Estaca Final</span>
+                            <span class="text-[10px] font-mono bg-cyan-100 text-cyan-800 px-2 py-0.5 rounded">DESTINO</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Estaca Final (Auto)</label>
+                                <input type="text" id="estacaFimDisplay" readonly class="w-full text-xs font-mono p-2 border border-slate-200 rounded-lg bg-slate-100 font-bold text-slate-700">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cota Terr. Ini (m)</label>
+                                <input type="number" id="cotaTerrenoIni" value="10.00" step="0.01" oninput="interpolateTerrain()" class="w-full text-xs font-mono p-2 border border-slate-300 rounded-lg bg-white" title="Opcional: preenche automaticamente as cotas do terreno">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Este (E / X) m *</label>
+                                <input type="number" id="coordE2" value="365150.000" step="0.001" oninput="recalculateGeometry()" class="w-full text-xs font-mono p-2 border border-slate-300 rounded-lg bg-white font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Norte (N / Y) m *</label>
+                                <input type="number" id="coordN2" value="7765400.000" step="0.001" oninput="recalculateGeometry()" class="w-full text-xs font-mono p-2 border border-slate-300 rounded-lg bg-white font-semibold">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. PARÂMETROS DE DESENHO CAD (HASTES, ESCALA VERTICAL E LADO) -->
+            <section class="cad-card p-5">
+                <h2 class="section-title text-xs font-bold uppercase text-slate-700 tracking-wider mb-4">
+                    <i class="fa-solid fa-sliders text-blue-600 mr-1.5"></i> 2. Parâmetros de Lançamento (Planta & Perfil)
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Espaçamento Amarração (Planta)</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="passoAmarracao" value="3" min="0.5" step="0.5" class="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-lg bg-white">
+                            <span class="text-xs font-mono text-slate-500">m</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 block">Padrão: 3 m (1 haste)</span>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Espaçamento Profundidade (Perfil)</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="passoProfundidade" value="3" min="0.5" step="0.5" class="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-lg bg-white">
+                            <span class="text-xs font-mono text-slate-500">m</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 block">Padrão: 3 m (1 haste)</span>
+                    </div>
+
+                    <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200">
+                        <label class="block text-[11px] font-bold text-amber-900 mb-1">Multiplicador Escala Perfil *</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="fatorEscalaPerfil" value="2" min="1" step="0.5" oninput="recalculateTableValues(); drawPreview();" class="w-full text-xs font-mono font-bold p-2 border border-amber-300 rounded-lg bg-white text-amber-900">
+                            <span class="text-xs font-mono font-bold text-amber-700">x</span>
+                        </div>
+                        <span class="text-[10px] text-amber-700 mt-1 block">Ex: 2x ou 5x (Cota mantém valor real)</span>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Lado Alinhamento Predial</label>
+                        <select id="ladoAmarracao" onchange="drawPreview()" class="w-full text-xs font-semibold p-2 border border-slate-300 rounded-lg bg-white">
+                            <option value="esquerda">⬅️ Lado Esquerdo (Sentido Estaca)</option>
+                            <option value="direita">➡️ Lado Direito (Sentido Estaca)</option>
+                        </select>
+                        <span class="text-[10px] text-slate-400 mt-1 block">Direção da linha de cota na planta</span>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Estaqueamento Planta</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="intervaloEstaca" value="20" min="5" step="5" onchange="drawPreview()" class="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-lg bg-white">
+                                <span class="text-xs font-mono text-slate-500">m</span>
+                            </div>
+                        </div>
+                        <button type="button" onclick="generateStationsTable(true)" class="mt-2 w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold shadow-sm transition">
+                            <i class="fa-solid fa-rotate mr-1"></i> Gerar / Atualizar Hastes
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. TABELA DE HASTES / FUROS (PLANTA E PERFIL) -->
+            <section class="cad-card p-5">
+                <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3 mb-4">
+                    <div>
+                        <h2 class="text-xs font-bold uppercase text-slate-700 tracking-wider font-display">
+                            <i class="fa-solid fa-table-list text-blue-600 mr-1.5"></i> 3. Planilha de Hastes (Amarração em Planta & Profundidade no Perfil)
+                        </h2>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Preencha os valores do relatório de furo ou importe/cole os dados. A rede será traçada em <span class="text-red-600 font-bold">VERMELHO (Color 1)</span>.</p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 no-print">
+                        <button type="button" onclick="openPasteModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition">
+                            <i class="fa-solid fa-paste mr-1 text-blue-600"></i> Colar do Excel
+                        </button>
+                        <button type="button" onclick="exportCSVTemplate()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition">
+                            <i class="fa-solid fa-file-csv mr-1 text-emerald-600"></i> Baixar Planilha CSV
+                        </button>
+                        <label class="cursor-pointer px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition">
+                            <i class="fa-solid fa-upload mr-1 text-cyan-600"></i> Importar CSV
+                            <input type="file" accept=".csv,.txt" onchange="importCSVData(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- TABELA RESPONSIVA -->
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-[11px] uppercase font-mono">
+                                <th class="p-2.5 border-r border-slate-700">Haste</th>
+                                <th class="p-2.5 border-r border-slate-700">Dist. (m)</th>
+                                <th class="p-2.5 border-r border-slate-700">Estaca</th>
+                                <th class="p-2.5 border-r border-slate-700">Coord. Este (E)</th>
+                                <th class="p-2.5 border-r border-slate-700">Coord. Norte (N)</th>
+                                <th class="p-2.5 border-r border-slate-700 bg-blue-900">Amarração Planta (m)</th>
+                                <th class="p-2.5 border-r border-slate-700 bg-slate-800">Cota Terreno (m)</th>
+                                <th class="p-2.5 border-r border-slate-700 bg-amber-900">Prof. Real Furo (m)</th>
+                                <th class="p-2.5 bg-cyan-950">Prof. Desenhada (<span id="thFatorLabel">2x</span>)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hastesTableBody" class="divide-y divide-slate-200 text-xs font-mono">
+                            <!-- Linhas geradas dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. PRÉ-VISUALIZAÇÃO INTERATIVA CAD (PLANTA E PERFIL) -->
+            <section class="cad-card p-5">
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3 mb-4">
+                    <h2 class="text-xs font-bold uppercase text-slate-700 tracking-wider font-display">
+                        <i class="fa-solid fa-eye text-blue-600 mr-1.5"></i> 4. Pré-Visualização CAD (Planta Baixa & Perfil Longitudinal)
+                    </h2>
+                    <div class="flex items-center gap-3 text-[11px] font-mono">
+                        <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-red-500 inline-block"></span> Rede PEAD (Vermelho)</span>
+                        <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-cyan-400 inline-block"></span> Amarrações / Cotas</span>
+                        <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-emerald-400 inline-block"></span> Terreno / Estacas</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- VIEWPORT PLANTA -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-xs font-bold text-slate-700 uppercase">Vista em Planta (SIRGAS 2000 / UTM)</span>
+                            <span class="text-[10px] font-mono text-slate-500">Estacas 20m + Amarrações</span>
+                        </div>
+                        <div class="cad-viewport rounded-xl overflow-hidden relative">
+                            <canvas id="canvasPlanta" class="w-full h-64 block"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- VIEWPORT PERFIL -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-xs font-bold text-slate-700 uppercase">Perfil Longitudinal (Exagero Vertical Aplicado)</span>
+                            <span id="perfilScaleTag" class="text-[10px] font-mono bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">Escala 2x</span>
+                        </div>
+                        <div class="cad-viewport rounded-xl overflow-hidden relative">
+                            <canvas id="canvasPerfil" class="w-full h-64 block"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ABA HISTÓRICO DE TRECHOS SALVOS -->
+        <div id="historyTab" class="hidden space-y-4">
+            <section class="cad-card p-5">
+                <div class="flex justify-between items-center border-b pb-3 mb-4">
+                    <h2 class="text-xs font-bold uppercase text-slate-700 tracking-wider font-display">
+                        <i class="fa-solid fa-database text-blue-600 mr-1.5"></i> Trechos As-Built Salvos no Navegador
+                    </h2>
+                    <button type="button" onclick="clearSavedProjects()" class="text-xs text-red-600 hover:text-red-800 font-semibold">
+                        <i class="fa-solid fa-trash-can mr-1"></i> Limpar Tudo
+                    </button>
+                </div>
+                <div id="savedProjectsContainer" class="space-y-3"></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- MODAL COLAR DO EXCEL -->
+    <div id="pasteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <h3 class="text-sm font-bold text-slate-800 uppercase flex items-center gap-2">
+                <i class="fa-solid fa-paste text-blue-600"></i> Colar Dados Direto do Excel
+            </h3>
+            <p class="text-xs text-slate-600">
+                Copie até 3 colunas do Excel na ordem: <strong>Amarração (m) | Cota Terreno (m) | Profundidade Real (m)</strong> e cole abaixo (uma haste por linha):
+            </p>
+            <textarea id="pasteTextarea" rows="7" placeholder="Exemplo:&#10;1,45&#9;10,20&#9;0,95&#10;1,50&#9;10,25&#9;1,00&#10;1,48&#9;10,30&#9;1,05" class="w-full text-xs font-mono p-3 border border-slate-300 rounded-xl bg-slate-50"></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closePasteModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold">Cancelar</button>
+                <button type="button" onclick="processPastedData()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold">Aplicar na Tabela</button>
+            </div>
         </div>
     </div>
-</header>
 
-<main class="max-w-6xl mx-auto px-4 py-6">
+    <script>
+        let hastesData = [];
+        let savedProjects = JSON.parse(localStorage.getItem('asbuilt_cad_history') || '[]');
+        let geom = { dist: 0, azimuteRad: 0, e1: 0, n1: 0, e2: 0, n2: 0, startDistM: 0 };
 
-<!-- Aviso de carregamento -->
-<div id="storageStatus" class="hidden mb-4 px-4 py-2 rounded-lg text-xs font-semibold no-print"></div>
-
-<!-- FORMULÁRIO -->
-<div id="formTab">
-
-    <!-- INDICADOR DE TEMPO -->
-    <section class="flex items-center justify-between bg-aco-900 text-white px-5 py-3 rounded-xl shadow-sm mb-6 no-print">
-        <div class="flex items-center gap-2">
-            <i class="fa-solid fa-file-signature text-aco-spark text-lg"></i>
-            <span class="font-bold text-sm">Preenchimento do RDO</span>
-        </div>
-        <div class="text-xs text-slate-300 font-mono">
-            <i class="fa-regular fa-clock mr-1"></i>
-            <span id="autoDateTime">--/--/---- --:--</span>
-        </div>
-    </section>
-
-    <form id="rdoForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
-        <input type="hidden" id="editingRecordId" value="">
-
-        <!-- 1. IDENTIFICAÇÃO -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wide border-b pb-2 mb-4">
-                <i class="fa-solid fa-id-card text-aco-500 mr-1"></i> 1. Identificação
-            </h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="lg:col-span-2">
-                    <label class="block text-xs font-semibold mb-1">Obra / Empreendimento <span class="text-red-500">*</span></label>
-                    <input type="text" id="inputObra" required placeholder="Ex.: Rede de gás — Loteamento Aurora" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Nº do RDO <span class="text-red-500">*</span></label>
-                    <input type="text" id="inputNumeroRDO" required placeholder="Ex.: 001" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Data <span class="text-red-500">*</span></label>
-                    <input type="date" id="inputData" required class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-                <div class="lg:col-span-2">
-                    <label class="block text-xs font-semibold mb-1">Endereço / Trecho</label>
-                    <input type="text" id="inputEndereco" placeholder="Endereço ou trecho da obra" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Cliente / Contratante</label>
-                    <input type="text" id="inputCliente" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Fiscalização (contratante)</label>
-                    <input type="text" id="inputFiscalizacao" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-            </div>
-        </section>
-
-        <!-- 2. CONDIÇÕES CLIMÁTICAS -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wide border-b pb-2 mb-4">
-                <i class="fa-solid fa-cloud-sun text-aco-500 mr-1"></i> 2. Condições Climáticas
-            </h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Manhã</label>
-                    <input type="text" id="inputClimaManha" placeholder="Ex.: Ensolarado, 22°C" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Tarde</label>
-                    <input type="text" id="inputClimaTarde" placeholder="Ex.: Nublado, 24°C" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-            </div>
-            <div class="bg-slate-50 p-3.5 rounded-xl border">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-slate-700">Houve impacto no serviço por clima?</span>
-                    <div class="flex gap-3">
-                        <label class="text-xs font-semibold cursor-pointer"><input type="radio" name="impactoClima" value="Não" checked onchange="toggleNC('descImpactoClima', false)"> Não</label>
-                        <label class="text-xs font-semibold cursor-pointer"><input type="radio" name="impactoClima" value="Sim" onchange="toggleNC('descImpactoClima', true)"> Sim</label>
-                    </div>
-                </div>
-                <input type="text" id="descImpactoClima" placeholder="Descreva o impacto..." class="hidden w-full text-xs bg-red-50 border border-red-300 rounded-lg p-2 mt-2 mb-2">
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Paralisação por clima (horário / duração)</label>
-                    <input type="text" id="inputParalisacaoClima" placeholder="Ex.: 14h-15h30 (1h30)" class="w-full text-xs bg-white border border-slate-300 rounded-lg p-2">
-                </div>
-            </div>
-        </section>
-
-        <!-- 3. EQUIPE PRESENTE -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wide border-b pb-2 mb-4">
-                <i class="fa-solid fa-users text-aco-500 mr-1"></i> 3. Equipe Presente
-            </h2>
-            <textarea id="textEquipePresente" rows="5" placeholder="Digite as funções e quantidade de colaboradores..." class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-3 font-mono"></textarea>
-        </section>
-
-        <!-- 5. ATIVIDADES EXECUTADAS / TRECHOS DE TUBULAÇÃO -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <div class="flex items-center justify-between border-b pb-2 mb-4">
-                <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                    <i class="fa-solid fa-route text-aco-500 mr-1"></i> 5. Atividades Executadas / Trechos de Tubulação
-                </h2>
-                <button type="button" onclick="addAtividadeRow()" class="add-row-btn px-2.5 py-1 bg-aco-50 hover:bg-aco-100 text-aco-700 rounded-lg text-[11px] font-bold border border-aco-200">
-                    <i class="fa-solid fa-plus mr-1"></i> Adicionar linha
-                </button>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-xs border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50 text-left">
-                            <th class="p-2 border font-semibold">Trecho / Estaca</th>
-                            <th class="p-2 border font-semibold">Atividade executada</th>
-                            <th class="p-2 border font-semibold">Diâm. / Material (aço)</th>
-                            <th class="p-2 border font-semibold w-28">Extensão (m)</th>
-                            <th class="p-2 border font-semibold">Observações técnicas</th>
-                            <th class="p-2 border font-semibold w-10 no-print"></th>
-                        </tr>
-                    </thead>
-                    <tbody id="atividadesTableBody"></tbody>
-                </table>
-            </div>
-            <p id="atividadesEmptyMsg" class="text-[11px] text-slate-400 text-center py-3 hidden">Nenhum trecho adicionado ainda.</p>
-        </section>
-
-        <!-- 7. TESTES DE PRESSÃO E ESTANQUEIDADE -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wide border-b pb-2 mb-4">
-                <i class="fa-solid fa-gauge-high text-aco-500 mr-1"></i> 7. Testes de Pressão e Estanqueidade
-            </h2>
-            <div class="overflow-x-auto">
-                <table class="w-full text-xs border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50 text-left">
-                            <th class="p-2 border font-semibold">Tipo de teste</th>
-                            <th class="p-2 border font-semibold">Pressão / Parâmetro</th>
-                            <th class="p-2 border font-semibold w-28">Duração</th>
-                            <th class="p-2 border font-semibold w-32">Resultado</th>
-                            <th class="p-2 border font-semibold">Observações</th>
-                        </tr>
-                    </thead>
-                    <tbody id="testesTableBody"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- 8. SEGURANÇA DO TRABALHO -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <h2 class="text-xs font-bold uppercase border-b pb-2 mb-4">
-                <i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i> 8. Segurança do Trabalho
-            </h2>
-            <div id="segurancaContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-        </section>
-
-        <!-- 9. OCORRÊNCIAS / DESVIOS / ATRASOS -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <h2 class="text-xs font-bold uppercase border-b pb-2 mb-4">
-                <i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i> 9. Ocorrências / Desvios / Atrasos
-            </h2>
-            <textarea id="textOcorrencias" rows="4" placeholder="Descreva ocorrências, desvios ou atrasos do dia..." class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-3"></textarea>
-        </section>
-
-        <!-- 10. OBSERVAÇÕES GERAIS -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <h2 class="text-xs font-bold uppercase border-b pb-2 mb-4">
-                <i class="fa-solid fa-note-sticky text-aco-500 mr-1"></i> 10. Observações Gerais
-            </h2>
-            <textarea id="textObservacoesGerais" rows="4" placeholder="Observações adicionais sobre o dia de obra..." class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-3"></textarea>
-        </section>
-
-        <!-- 11. REGISTRO FOTOGRÁFICO -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <div class="flex items-center justify-between border-b pb-2 mb-4">
-                <h2 class="text-xs font-bold uppercase">
-                    <i class="fa-solid fa-camera text-aco-500 mr-1"></i> 11. Registro Fotográfico
-                </h2>
-                <button type="button" onclick="addFotoRow()" class="add-row-btn px-2.5 py-1 bg-aco-50 hover:bg-aco-100 text-aco-700 rounded-lg text-[11px] font-bold border border-aco-200">
-                    <i class="fa-solid fa-plus mr-1"></i> Adicionar foto
-                </button>
-            </div>
-            <div id="fotosContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-            <p id="fotosEmptyMsg" class="text-[11px] text-slate-400 text-center py-3 hidden">Nenhuma foto adicionada ainda.</p>
-        </section>
-
-        <!-- 12. ASSINATURAS -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
-            <h2 class="text-xs font-bold uppercase border-b pb-2 mb-4">
-                <i class="fa-solid fa-signature text-aco-500 mr-1"></i> 12. Assinaturas
-            </h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Responsável Técnico (Contratada)</label>
-                    <input type="text" id="inputAssinaturaResponsavel" placeholder="Nome completo" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold mb-1">Fiscalização (Contratante)</label>
-                    <input type="text" id="inputAssinaturaFiscalizacao" placeholder="Nome completo" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5">
-                </div>
-            </div>
-        </section>
-
-        <!-- BOTÕES DE AÇÃO -->
-        <div class="flex justify-end gap-3 pt-4 border-t no-print">
-            <button type="button" onclick="imprimirDireto()" class="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow-md">
-                <i class="fa-solid fa-file-pdf mr-2"></i> Imprimir / PDF
-            </button>
-            <button type="submit" id="btnSalvar" class="px-6 py-2.5 bg-aco-spark hover:bg-amber-600 text-white rounded-xl font-bold text-xs shadow-md disabled:opacity-60">
-                <i class="fa-solid fa-floppy-disk mr-2"></i> Salvar no Histórico
-            </button>
-        </div>
-    </form>
-</div>
-
-<!-- ABA HISTÓRICO -->
-<div id="historyTab" class="hidden space-y-4">
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-        <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3 mb-3">
-            <div class="flex items-center gap-3">
-                <h2 class="text-xs font-bold uppercase text-slate-700">
-                    <i class="fa-solid fa-filter text-aco-500 mr-1"></i> Filtrar Histórico
-                </h2>
-                <label class="text-xs text-slate-500 flex items-center gap-1 cursor-pointer">
-                    <input type="checkbox" id="selectAllHistory" onchange="toggleSelectAll(this)" class="rounded"> Selecionar Todos
-                </label>
-            </div>
-            <div class="flex gap-2">
-                <button type="button" onclick="exportToCSV()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm transition">
-                    <i class="fa-solid fa-file-excel mr-1"></i> Exportar Selecionados (CSV)
-                </button>
-                <button type="button" onclick="exportToPDF()" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold shadow-sm transition">
-                    <i class="fa-solid fa-file-pdf mr-1"></i> Imprimir / PDF
-                </button>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div>
-                <label class="block text-[11px] font-medium text-slate-500 mb-1">Buscar por texto</label>
-                <input type="text" id="filterSearch" oninput="applyHistoryFilter()" placeholder="Obra, Nº RDO..." class="w-full text-xs p-2 border border-slate-300 rounded-lg">
-            </div>
-            <div>
-                <label class="block text-[11px] font-medium text-slate-500 mb-1">Data</label>
-                <input type="date" id="filterDate" onchange="applyHistoryFilter()" class="w-full text-xs p-2 border border-slate-300 rounded-lg">
-            </div>
-            <div class="flex items-end">
-                <button type="button" onclick="clearHistoryFilters()" class="w-full py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg">
-                    <i class="fa-solid fa-rotate-left mr-1"></i> Limpar Filtros
-                </button>
-            </div>
-        </div>
-    </section>
-
-    <div id="historyContainer" class="space-y-3"></div>
-</div>
-
-</main>
-
-<script>
-    /* ==================== DADOS BASE / LISTAS FIXAS ==================== */
-    const TESTES_PRESSAO_TIPOS = [
-        'Teste de estanqueidade',
-        'Teste de resistência (pressão)',
-        'Teste de continuidade elétrica (proteção catódica)'
-    ];
-
-    const SEGURANCA_ITENS = [
-        { id: 'epi', label: 'Uso de EPI/EPC pela equipe' },
-        { id: 'sinalizacao', label: 'Sinalização e isolamento da área' },
-        { id: 'pt', label: 'Permissão de trabalho (PT) emitida' },
-        { id: 'deteccaoGas', label: 'Detecção de gás antes do início dos serviços' },
-        { id: 'ventilacao', label: 'Ventilação em área confinada (se aplicável)' },
-        { id: 'incidente', label: 'Ocorrência de incidente/acidente' }
-    ];
-
-    const STORAGE_KEY = 'rdo_aco_history_data';
-
-    /* ==================== ESTADO ==================== */
-    let rdoHistory = [];
-    let rowIdCounter = 0;
-    const fotoBase64Map = {};
-
-    function getVal(id) {
-        const el = document.getElementById(id);
-        return el ? el.value : '';
-    }
-    function setVal(id, val) {
-        const el = document.getElementById(id);
-        if (el) el.value = val !== undefined && val !== null ? val : '';
-    }
-    function radioVal(name) {
-        const el = document.querySelector(`input[name="${name}"]:checked`);
-        return el ? el.value : '';
-    }
-    function setRadio(name, value) {
-        const el = document.querySelector(`input[name="${name}"][value="${value}"]`);
-        if (el) el.checked = true;
-    }
-    function escapeHtml(str) {
-        return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    /* ==================== IMPRESSÃO DIRETA ==================== */
-    function imprimirDireto() {
-        window.print();
-    }
-
-    /* ==================== ARMAZENAMENTO PERSISTENTE ==================== */
-    function showStorageStatus(message, type) {
-        const el = document.getElementById('storageStatus');
-        if (!el) return;
-        el.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-emerald-100', 'text-emerald-700', 'bg-slate-200', 'text-slate-700');
-        if (type === 'error') {
-            el.classList.add('bg-red-100', 'text-red-700');
-        } else if (type === 'success') {
-            el.classList.add('bg-emerald-100', 'text-emerald-700');
-        } else {
-            el.classList.add('bg-slate-200', 'text-slate-700');
-        }
-        el.innerText = message;
-        if (type === 'success') {
-            setTimeout(() => el.classList.add('hidden'), 2000);
-        }
-    }
-
-    async function loadHistoryFromStorage() {
-        try {
-            const result = localStorage.getItem(STORAGE_KEY);
-            rdoHistory = result ? JSON.parse(result) : [];
-        } catch (error) {
-            rdoHistory = [];
-        }
-    }
-
-    async function saveHistoryToStorage() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(rdoHistory));
-            return true;
-        } catch (error) {
-            console.error('Erro ao salvar no armazenamento:', error);
-            showStorageStatus('Armazenamento cheio devido ao tamanho das fotos. Para exportar PDF, use o botão "Imprimir / PDF".', 'error');
-            return false;
-        }
-    }
-
-    /* ==================== INICIALIZAÇÃO ==================== */
-    document.addEventListener('DOMContentLoaded', async () => {
-        renderTestesTable();
-        renderSegurancaCards();
-        await loadHistoryFromStorage();
-        setDefaultDateAndNumero();
-        addAtividadeRow();
-        updateAtividadesEmptyState();
-        updateFotosEmptyState();
-        updateHistoryBadge();
-        renderHistory(rdoHistory);
-    });
-
-    function switchTab(tabName) {
-        document.getElementById('formTab').classList.toggle('hidden', tabName !== 'formTab');
-        document.getElementById('historyTab').classList.toggle('hidden', tabName !== 'historyTab');
-
-        document.getElementById('btnTabForm').className = tabName === 'formTab' ?
-            "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/30 hover:bg-white/40" :
-            "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20";
-
-        document.getElementById('btnTabHistory').className = tabName === 'historyTab' ?
-            "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/30 hover:bg-white/40" :
-            "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20";
-    }
-
-    function toggleNC(id, show) {
-        const field = document.getElementById(id);
-        if (field) field.classList.toggle('hidden', !show);
-    }
-
-    function updateTime() {
-        const now = new Date();
-        document.getElementById('autoDateTime').innerText = now.toLocaleString('pt-BR');
-    }
-    setInterval(updateTime, 1000);
-    updateTime();
-
-    function setDefaultDateAndNumero() {
-        setVal('inputData', new Date().toISOString().split('T')[0]);
-        const nextNumero = String(rdoHistory.length + 1).padStart(3, '0');
-        setVal('inputNumeroRDO', nextNumero);
-    }
-
-    /* ==================== 5. ATIVIDADES / TRECHOS ==================== */
-    function addAtividadeRow(data) {
-        const tbody = document.getElementById('atividadesTableBody');
-        const rowId = 'ativ_' + (rowIdCounter++);
-        const tr = document.createElement('tr');
-        tr.dataset.rowId = rowId;
-        tr.innerHTML = `
-            <td class="p-2 border"><input type="text" class="f-trecho w-full text-xs p-1.5 border rounded" placeholder="Trecho / Estaca"></td>
-            <td class="p-2 border"><input type="text" class="f-atividade w-full text-xs p-1.5 border rounded" placeholder="Ex.: Lançamento / soldagem / revestimento"></td>
-            <td class="p-2 border"><input type="text" class="f-diametro w-full text-xs p-1.5 border rounded" placeholder="Ex.: Aço carbono Ø 4&quot;"></td>
-            <td class="p-2 border"><input type="number" min="0" step="0.01" class="f-extensao w-full text-xs p-1.5 border rounded" placeholder="m"></td>
-            <td class="p-2 border"><input type="text" class="f-observacoes w-full text-xs p-1.5 border rounded" placeholder="Observações técnicas"></td>
-            <td class="p-2 border text-center no-print"><button type="button" onclick="removeRow(this, 'atividadesTableBody', updateAtividadesEmptyState)" class="row-remove-btn text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button></td>
-        `;
-        tbody.appendChild(tr);
-        if (data) {
-            tr.querySelector('.f-trecho').value = data.trecho || '';
-            tr.querySelector('.f-atividade').value = data.atividade || '';
-            tr.querySelector('.f-diametro').value = data.diametroMaterial || '';
-            tr.querySelector('.f-extensao').value = data.extensao || '';
-            tr.querySelector('.f-observacoes').value = data.observacoes || '';
-        }
-        updateAtividadesEmptyState();
-    }
-    function collectAtividades() {
-        return Array.from(document.querySelectorAll('#atividadesTableBody tr')).map(tr => ({
-            trecho: tr.querySelector('.f-trecho').value,
-            atividade: tr.querySelector('.f-atividade').value,
-            diametroMaterial: tr.querySelector('.f-diametro').value,
-            extensao: tr.querySelector('.f-extensao').value,
-            observacoes: tr.querySelector('.f-observacoes').value
-        }));
-    }
-    function updateAtividadesEmptyState() {
-        const hasRows = document.querySelectorAll('#atividadesTableBody tr').length > 0;
-        document.getElementById('atividadesEmptyMsg').classList.toggle('hidden', hasRows);
-    }
-
-    function removeRow(btn, tbodyId, updateEmptyStateFn) {
-        const tr = btn.closest('tr');
-        if (tr) tr.remove();
-        if (updateEmptyStateFn) updateEmptyStateFn();
-    }
-
-    /* ==================== 7. TESTES DE PRESSÃO ==================== */
-    function renderTestesTable() {
-        const tbody = document.getElementById('testesTableBody');
-        tbody.innerHTML = TESTES_PRESSAO_TIPOS.map((tipo, i) => `
-            <tr>
-                <td class="p-2 border font-medium text-slate-700">${escapeHtml(tipo)}</td>
-                <td class="p-2 border"><input type="text" id="testeParametro_${i}" placeholder="Ex.: 1,5 x PMOT (bar)" class="w-full text-xs p-1.5 border rounded"></td>
-                <td class="p-2 border"><input type="text" id="testeDuracao_${i}" placeholder="Ex.: 24h" class="w-full text-xs p-1.5 border rounded"></td>
-                <td class="p-2 border">
-                    <select id="testeResultado_${i}" class="w-full text-xs p-1.5 border rounded">
-                        <option value="">Selecione...</option>
-                        <option value="Aprovado">Aprovado</option>
-                        <option value="Reprovado">Reprovado</option>
-                        <option value="Pendente">Pendente</option>
-                    </select>
-                </td>
-                <td class="p-2 border"><input type="text" id="testeObs_${i}" placeholder="Observações" class="w-full text-xs p-1.5 border rounded"></td>
-            </tr>
-        `).join('');
-    }
-    function collectTestesPressao() {
-        return TESTES_PRESSAO_TIPOS.map((tipo, i) => ({
-            tipo,
-            parametro: getVal(`testeParametro_${i}`),
-            duracao: getVal(`testeDuracao_${i}`),
-            resultado: getVal(`testeResultado_${i}`),
-            observacoes: getVal(`testeObs_${i}`)
-        }));
-    }
-    function restoreTestesPressao(list) {
-        if (!Array.isArray(list)) return;
-        list.forEach((item, i) => {
-            setVal(`testeParametro_${i}`, item.parametro);
-            setVal(`testeDuracao_${i}`, item.duracao);
-            setVal(`testeResultado_${i}`, item.resultado);
-            setVal(`testeObs_${i}`, item.observacoes);
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDraft();
+            recalculateGeometry();
+            updateHistoryBadge();
+            renderSavedProjects();
+            window.addEventListener('resize', drawPreview);
         });
-    }
 
-    /* ==================== 8. SEGURANÇA DO TRABALHO ==================== */
-    function renderSegurancaCards() {
-        const container = document.getElementById('segurancaContainer');
-        container.innerHTML = SEGURANCA_ITENS.map(item => `
-            <div class="bg-slate-50 p-3 rounded-xl border">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-slate-700">${escapeHtml(item.label)}</span>
-                    <div class="flex gap-3">
-                        <label class="text-xs font-semibold cursor-pointer"><input type="radio" name="seg_${item.id}" value="Conforme" checked onchange="toggleNC('descSeg_${item.id}', false)"> Conforme</label>
-                        <label class="text-xs font-semibold cursor-pointer"><input type="radio" name="seg_${item.id}" value="Não conforme" onchange="toggleNC('descSeg_${item.id}', true)"> Não conf.</label>
-                    </div>
-                </div>
-                <input type="text" id="descSeg_${item.id}" placeholder="Descreva a não conformidade..." class="hidden w-full text-xs bg-red-50 border border-red-300 rounded-lg p-2">
-            </div>
-        `).join('');
-    }
-    function collectSeguranca() {
-        const obj = {};
-        SEGURANCA_ITENS.forEach(item => {
-            obj[item.id] = {
-                status: radioVal(`seg_${item.id}`),
-                observacao: getVal(`descSeg_${item.id}`)
-            };
-        });
-        return obj;
-    }
-    function restoreSeguranca(data) {
-        if (!data) return;
-        SEGURANCA_ITENS.forEach(item => {
-            if (data[item.id]) {
-                setRadio(`seg_${item.id}`, data[item.id].status);
-                if (data[item.id].status === 'Não conforme') {
-                    toggleNC(`descSeg_${item.id}`, true);
-                    setVal(`descSeg_${item.id}`, data[item.id].observacao);
-                } else {
-                    toggleNC(`descSeg_${item.id}`, false);
-                    setVal(`descSeg_${item.id}`, '');
+        // 1. CÁLCULO GEOMÉTRICO SIRGAS 2000 / UTM
+        function recalculateGeometry() {
+            const e1 = parseFloat(document.getElementById('coordE1').value) || 0;
+            const n1 = parseFloat(document.getElementById('coordN1').value) || 0;
+            const e2 = parseFloat(document.getElementById('coordE2').value) || 0;
+            const n2 = parseFloat(document.getElementById('coordN2').value) || 0;
+
+            const estIni = parseInt(document.getElementById('estacaIni').value) || 0;
+            const metIni = parseFloat(document.getElementById('metroIni').value) || 0;
+            const startDistM = (estIni * 20) + metIni;
+
+            const dE = e2 - e1;
+            const dN = n2 - n1;
+            const dist = Math.hypot(dE, dN);
+
+            // Azimute topográfico (0 = Norte, sentido horário)
+            let azRad = Math.atan2(dE, dN);
+            if (azRad < 0) azRad += 2 * Math.PI;
+
+            geom = { dist, azimuteRad: azRad, e1, n1, e2, n2, startDistM };
+
+            // Atualiza resumo
+            document.getElementById('summaryDistance').innerHTML = `Extensão Calculada: <strong class="text-emerald-400">${dist.toFixed(2)} m</strong>`;
+            document.getElementById('summaryAzimuth').innerHTML = `Azimute: <strong class="text-sky-400">${formatAzimuth(azRad)}</strong>`;
+
+            const endTotalM = startDistM + dist;
+            document.getElementById('estacaFimDisplay').value = formatEstaca(endTotalM);
+
+            generateStationsTable(false);
+        }
+
+        function formatAzimuth(rad) {
+            const degTotal = rad * (180 / Math.PI);
+            const d = Math.floor(degTotal);
+            const mTotal = (degTotal - d) * 60;
+            const m = Math.floor(mTotal);
+            const s = ((mTotal - m) * 60).toFixed(0);
+            return `${d}° ${String(m).padStart(2, '0')}' ${String(s).padStart(2, '0')}"`;
+        }
+
+        function formatEstaca(totalMeters) {
+            const est = Math.floor(totalMeters / 20);
+            const rem = (totalMeters % 20).toFixed(2);
+            return `EST ${est}+${rem.padStart(5, '0')}`;
+        }
+
+        // 2. GERAÇÃO DAS HASTES (A CADA 3M OU PASSO DEFINIDO)
+        function generateStationsTable(forceReset = false) {
+            const passo = Math.max(0.5, parseFloat(document.getElementById('passoAmarracao').value) || 3);
+            const cotaIni = parseFloat(document.getElementById('cotaTerrenoIni').value) || 10.00;
+            const oldDataMap = {};
+
+            if (!forceReset) {
+                hastesData.forEach(h => {
+                    oldDataMap[h.dist.toFixed(2)] = h;
+                });
+            }
+
+            const newHastes = [];
+            if (geom.dist <= 0) {
+                newHastes.push({
+                    idx: 1,
+                    dist: 0,
+                    estacaStr: formatEstaca(geom.startDistM),
+                    e: geom.e1,
+                    n: geom.n1,
+                    amarracao: '',
+                    cotaTerreno: cotaIni,
+                    profReal: ''
+                });
+            } else {
+                let d = 0;
+                let idx = 1;
+                while (d < geom.dist - 0.001) {
+                    const ratio = d / geom.dist;
+                    const e = geom.e1 + (geom.e2 - geom.e1) * ratio;
+                    const n = geom.n1 + (geom.n2 - geom.n1) * ratio;
+                    const prev = oldDataMap[d.toFixed(2)];
+
+                    newHastes.push({
+                        idx,
+                        dist: d,
+                        estacaStr: formatEstaca(geom.startDistM + d),
+                        e,
+                        n,
+                        amarracao: prev ? prev.amarracao : '',
+                        cotaTerreno: prev ? prev.cotaTerreno : cotaIni,
+                        profReal: prev ? prev.profReal : ''
+                    });
+                    d += passo;
+                    idx++;
+                }
+
+                // Garante o ponto final exato
+                const prevEnd = oldDataMap[geom.dist.toFixed(2)];
+                newHastes.push({
+                    idx,
+                    dist: geom.dist,
+                    estacaStr: formatEstaca(geom.startDistM + geom.dist),
+                    e: geom.e2,
+                    n: geom.n2,
+                    amarracao: prevEnd ? prevEnd.amarracao : '',
+                    cotaTerreno: prevEnd ? prevEnd.cotaTerreno : cotaIni,
+                    profReal: prevEnd ? prevEnd.profReal : ''
+                });
+            }
+
+            hastesData = newHastes;
+            renderHastesTable();
+            drawPreview();
+        }
+
+        function interpolateTerrain() {
+            const cotaIni = parseFloat(document.getElementById('cotaTerrenoIni').value);
+            if (isNaN(cotaIni)) return;
+            hastesData.forEach(h => {
+                if (h.cotaTerreno === '' || h.cotaTerreno === null) h.cotaTerreno = cotaIni;
+            });
+            renderHastesTable();
+            drawPreview();
+        }
+
+        function renderHastesTable() {
+            const tbody = document.getElementById('hastesTableBody');
+            const fator = parseFloat(document.getElementById('fatorEscalaPerfil').value) || 1;
+            document.getElementById('thFatorLabel').innerText = `${fator}x`;
+            document.getElementById('perfilScaleTag').innerText = `Escala Vertical: ${fator}x`;
+
+            tbody.innerHTML = '';
+            hastesData.forEach((h, i) => {
+                const profRealNum = parseFloat(h.profReal);
+                const profDesenhada = !isNaN(profRealNum) ? (profRealNum * fator).toFixed(2) : '-';
+
+                const tr = document.createElement('tr');
+                tr.className = i % 2 === 0 ? 'bg-white hover:bg-blue-50/40' : 'bg-slate-50/70 hover:bg-blue-50/40';
+                tr.innerHTML = `
+                    <td class="p-2 border-r border-slate-200 font-bold text-slate-700">H-${String(h.idx).padStart(2, '0')}</td>
+                    <td class="p-2 border-r border-slate-200 text-slate-600">${h.dist.toFixed(2)}</td>
+                    <td class="p-2 border-r border-slate-200 font-semibold text-blue-700">${h.estacaStr}</td>
+                    <td class="p-2 border-r border-slate-200 text-slate-600">${h.e.toFixed(3)}</td>
+                    <td class="p-2 border-r border-slate-200 text-slate-600">${h.n.toFixed(3)}</td>
+                    <td class="p-1.5 border-r border-slate-200 bg-blue-50/40">
+                        <input type="number" step="0.01" placeholder="0.00" value="${h.amarracao}" onchange="updateHasteField(${i}, 'amarracao', this.value)" class="w-full p-1.5 text-xs border border-blue-200 rounded bg-white font-bold text-blue-900">
+                    </td>
+                    <td class="p-1.5 border-r border-slate-200">
+                        <input type="number" step="0.01" placeholder="10.00" value="${h.cotaTerreno}" onchange="updateHasteField(${i}, 'cotaTerreno', this.value)" class="w-full p-1.5 text-xs border border-slate-200 rounded bg-white text-slate-700">
+                    </td>
+                    <td class="p-1.5 border-r border-slate-200 bg-amber-50/40">
+                        <input type="number" step="0.01" placeholder="0.00" value="${h.profReal}" oninput="updateHasteField(${i}, 'profReal', this.value)" class="w-full p-1.5 text-xs border border-amber-200 rounded bg-white font-bold text-amber-900">
+                    </td>
+                    <td class="p-2 font-bold text-cyan-700 bg-cyan-50/30" id="profDes_${i}">${profDesenhada} m</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            saveDraft();
+        }
+
+        function updateHasteField(index, field, val) {
+            hastesData[index][field] = val;
+            if (field === 'profReal') {
+                const fator = parseFloat(document.getElementById('fatorEscalaPerfil').value) || 1;
+                const num = parseFloat(val);
+                const cell = document.getElementById(`profDes_${index}`);
+                if (cell) cell.innerText = !isNaN(num) ? `${(num * fator).toFixed(2)} m` : '- m';
+            }
+            drawPreview();
+            saveDraft();
+        }
+
+        function recalculateTableValues() {
+            renderHastesTable();
+        }
+
+        // 3. PRÉ-VISUALIZAÇÃO GRÁFICA (PLANTA E PERFIL)
+        function drawPreview() {
+            drawPlantaCanvas();
+            drawPerfilCanvas();
+        }
+
+        function drawPlantaCanvas() {
+            const canvas = document.getElementById('canvasPlanta');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width || 500;
+            canvas.height = rect.height || 256;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (geom.dist <= 0) {
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '12px JetBrains Mono';
+                ctx.fillText('Informe coordenadas iniciais e finais distintas para visualizar.', 20, canvas.height / 2);
+                return;
+            }
+
+            const pad = 45;
+            const w = canvas.width - pad * 2;
+            const h = canvas.height - pad * 2;
+
+            // Desenha eixo alinhado horizontalmente na tela para leitura clara com azimute indicado
+            const yCenter = canvas.height * 0.58;
+            const xStart = pad;
+            const xEnd = canvas.width - pad;
+            const scaleX = w / geom.dist;
+            const lado = document.getElementById('ladoAmarracao').value;
+            const dirSign = lado === 'esquerda' ? -1 : 1;
+
+            // Estaqueamento (20 em 20m)
+            const intEst = parseFloat(document.getElementById('intervaloEstaca').value) || 20;
+            ctx.strokeStyle = '#10b981';
+            ctx.fillStyle = '#34d399';
+            ctx.font = '10px JetBrains Mono';
+            for (let d = 0; d <= geom.dist + 0.01; d += intEst) {
+                const px = xStart + d * scaleX;
+                ctx.beginPath();
+                ctx.moveTo(px, yCenter - 8);
+                ctx.lineTo(px, yCenter + 8);
+                ctx.stroke();
+                ctx.fillText(formatEstaca(geom.startDistM + d), px - 22, yCenter + (dirSign === -1 ? 22 : -14));
+            }
+
+            // Amarrações das hastes
+            ctx.strokeStyle = '#38bdf8';
+            ctx.fillStyle = '#7dd3fc';
+            ctx.font = '9px JetBrains Mono';
+            hastesData.forEach(item => {
+                const amar = parseFloat(item.amarracao);
+                if (!isNaN(amar) && amar > 0) {
+                    const px = xStart + item.dist * scaleX;
+                    const lenPx = Math.min(65, Math.max(22, amar * 12));
+                    const pyTarget = yCenter + (dirSign * lenPx);
+
+                    ctx.setLineDash([3, 3]);
+                    ctx.beginPath();
+                    ctx.moveTo(px, yCenter);
+                    ctx.lineTo(px, pyTarget);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Marca alinhamento predial
+                    ctx.beginPath();
+                    ctx.moveTo(px - 6, pyTarget);
+                    ctx.lineTo(px + 6, pyTarget);
+                    ctx.stroke();
+
+                    ctx.fillText(`${amar.toFixed(2)}m`, px - 12, pyTarget + (dirSign * 10));
+                }
+            });
+
+            // Traçado da Rede em VERMELHO
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(xStart, yCenter);
+            ctx.lineTo(xEnd, yCenter);
+            ctx.stroke();
+            ctx.lineWidth = 1;
+        }
+
+        function drawPerfilCanvas() {
+            const canvas = document.getElementById('canvasPerfil');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width || 500;
+            canvas.height = rect.height || 256;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (hastesData.length === 0 || geom.dist <= 0) return;
+
+            const pad = 40;
+            const w = canvas.width - pad * 2;
+            const scaleX = w / geom.dist;
+            const fator = parseFloat(document.getElementById('fatorEscalaPerfil').value) || 1;
+
+            const yTerrenoBase = 65;
+            const scaleY = 25; // pixels por metro desenhado
+
+            // Linha do Terreno (Verde)
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            hastesData.forEach((h, idx) => {
+                const px = pad + h.dist * scaleX;
+                const py = yTerrenoBase;
+                if (idx === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+
+            // Traçado da Rede no Perfil (Vermelho) e Cotas
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            let started = false;
+
+            hastesData.forEach(h => {
+                const prof = parseFloat(h.profReal);
+                if (!isNaN(prof)) {
+                    const px = pad + h.dist * scaleX;
+                    const py = yTerrenoBase + (prof * fator * scaleY);
+                    if (!started) { ctx.moveTo(px, py); started = true; }
+                    else ctx.lineTo(px, py);
+                }
+            });
+            ctx.stroke();
+
+            // Linhas verticais de profundidade e texto com o valor REAL
+            ctx.font = '9px JetBrains Mono';
+            hastesData.forEach(h => {
+                const prof = parseFloat(h.profReal);
+                if (!isNaN(prof)) {
+                    const px = pad + h.dist * scaleX;
+                    const py = yTerrenoBase + (prof * fator * scaleY);
+
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([2, 2]);
+                    ctx.beginPath();
+                    ctx.moveTo(px, yTerrenoBase);
+                    ctx.lineTo(px, py);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillText(`${prof.toFixed(2)}m`, px - 12, py + 12);
+                }
+            });
+        }
+
+        // 4. GERADOR NATIVO DE ARQUIVO .DXF PARA AUTOCAD
+        function exportDXF() {
+            if (geom.dist <= 0) {
+                alert('Informe coordenadas iniciais e finais válidas antes de gerar o DXF.');
+                return;
+            }
+
+            const fatorPerfil = parseFloat(document.getElementById('fatorEscalaPerfil').value) || 1;
+            const intEstaca = parseFloat(document.getElementById('intervaloEstaca').value) || 20;
+            const lado = document.getElementById('ladoAmarracao').value;
+
+            // Ângulo matemático no plano XY do AutoCAD (0 = Leste/X, anti-horário)
+            const angleRad = Math.atan2(geom.n2 - geom.n1, geom.e2 - geom.e1);
+            const angleDeg = angleRad * (180 / Math.PI);
+
+            // Vetor perpendicular para amarração
+            const perpAngle = lado === 'esquerda' ? angleRad + Math.PI / 2 : angleRad - Math.PI / 2;
+
+            let dxf = [];
+            const add = (code, val) => { dxf.push(code); dxf.push(val); };
+
+            // HEADER & TABLES (LAYERS COM CORES AUTOCAD: 1=Vermelho, 3=Verde, 4=Ciano, 2=Amarelo)
+            add(0, 'SECTION'); add(2, 'TABLES');
+            add(0, 'TABLE'); add(2, 'LAYER'); add(70, 6);
+
+            const layers = [
+                { name: 'REDE_PEAD_PLANTA', color: 1 },
+                { name: 'ESTAQUEAMENTO_PLANTA', color: 3 },
+                { name: 'AMARRACOES_PLANTA', color: 4 },
+                { name: 'PERFIL_TERRENO', color: 3 },
+                { name: 'REDE_PEAD_PERFIL', color: 1 },
+                { name: 'COTAS_PERFIL', color: 2 }
+            ];
+
+            layers.forEach(l => {
+                add(0, 'LAYER');
+                add(2, l.name);
+                add(70, 0);
+                add(62, l.color);
+                add(6, 'CONTINUOUS');
+            });
+
+            add(0, 'ENDTAB');
+            add(0, 'ENDSEC');
+
+            // ENTITIES
+            add(0, 'SECTION'); add(2, 'ENTITIES');
+
+            // --- A) PLANTA BAIXA EM COORDENADAS REAIS SIRGAS 2000 / UTM ---
+            // 1. Linha da Rede (Vermelha)
+            addLine(add, 'REDE_PEAD_PLANTA', geom.e1, geom.n1, geom.e2, geom.n2, 1);
+
+            // 2. Estaqueamento (20 em 20m)
+            for (let d = 0; d <= geom.dist + 0.001; d += intEstaca) {
+                const ratio = d / geom.dist;
+                const ex = geom.e1 + (geom.e2 - geom.e1) * ratio;
+                const ny = geom.n1 + (geom.n2 - geom.n1) * ratio;
+
+                // Tick perpendicular de 1.5m para cada lado
+                const tx1 = ex + Math.cos(angleRad + Math.PI / 2) * 1.2;
+                const ty1 = ny + Math.sin(angleRad + Math.PI / 2) * 1.2;
+                const tx2 = ex + Math.cos(angleRad - Math.PI / 2) * 1.2;
+                const ty2 = ny + Math.sin(angleRad - Math.PI / 2) * 1.2;
+                addLine(add, 'ESTAQUEAMENTO_PLANTA', tx1, ty1, tx2, ty2, 3);
+
+                // Texto da estaca
+                const textX = ex + Math.cos(angleRad - Math.PI / 2) * 2.2;
+                const textY = ny + Math.sin(angleRad - Math.PI / 2) * 2.2;
+                addText(add, 'ESTAQUEAMENTO_PLANTA', textX, textY, 0.7, angleDeg, formatEstaca(geom.startDistM + d), 3);
+            }
+
+            // 3. Amarrações em Planta (Rede -> Alinhamento Predial)
+            hastesData.forEach(h => {
+                const amar = parseFloat(h.amarracao);
+                if (!isNaN(amar) && amar > 0) {
+                    const ax2 = h.e + Math.cos(perpAngle) * amar;
+                    const ay2 = h.n + Math.sin(perpAngle) * amar;
+
+                    // Linha da amarração
+                    addLine(add, 'AMARRACOES_PLANTA', h.e, h.n, ax2, ay2, 4);
+
+                    // Marca no alinhamento predial
+                    const m1x = ax2 + Math.cos(angleRad) * 0.4;
+                    const m1y = ay2 + Math.sin(angleRad) * 0.4;
+                    const m2x = ax2 - Math.cos(angleRad) * 0.4;
+                    const m2y = ay2 - Math.sin(angleRad) * 0.4;
+                    addLine(add, 'AMARRACOES_PLANTA', m1x, m1y, m2x, m2y, 4);
+
+                    // Texto da cota (valor da amarração)
+                    const midX = (h.e + ax2) / 2 + Math.cos(angleRad) * 0.3;
+                    const midY = (h.n + ay2) / 2 + Math.sin(angleRad) * 0.3;
+                    addText(add, 'AMARRACOES_PLANTA', midX, midY, 0.55, perpAngle * (180 / Math.PI), `${amar.toFixed(2)}m`, 4);
+                }
+            });
+
+            // --- B) PERFIL LONGITUDINAL (POSICIONADO LOGO ABAIXO DA PLANTA NO ESPAÇO MODEL) ---
+            const perfilOriginX = geom.e1;
+            const perfilOriginY = Math.min(geom.n1, geom.n2) - 45;
+
+            for (let i = 0; i < hastesData.length; i++) {
+                const h = hastesData[i];
+                const px = perfilOriginX + h.dist;
+                const ct = parseFloat(h.cotaTerreno) || 10;
+                const pyTerreno = perfilOriginY + (ct * fatorPerfil);
+
+                // Segmento do terreno
+                if (i < hastesData.length - 1) {
+                    const hNext = hastesData[i + 1];
+                    const pxNext = perfilOriginX + hNext.dist;
+                    const ctNext = parseFloat(hNext.cotaTerreno) || 10;
+                    const pyTerrenoNext = perfilOriginY + (ctNext * fatorPerfil);
+                    addLine(add, 'PERFIL_TERRENO', px, pyTerreno, pxNext, pyTerrenoNext, 3);
+                }
+
+                // Profundidade da Rede (com fator multiplicador aplicado na geometria, mas texto REAL)
+                const profReal = parseFloat(h.profReal);
+                if (!isNaN(profReal)) {
+                    const pyRede = pyTerreno - (profReal * fatorPerfil);
+
+                    // Linha vertical de cota
+                    addLine(add, 'COTAS_PERFIL', px, pyTerreno, px, pyRede, 2);
+
+                    // Texto da profundidade real (Ex: 1.00m mesmo se desenhado 2.00m)
+                    addText(add, 'COTAS_PERFIL', px + 0.25, (pyTerreno + pyRede) / 2, 0.5, 90, `P=${profReal.toFixed(2)}m`, 2);
+
+                    // Segmento da Rede em Vermelho no Perfil
+                    if (i < hastesData.length - 1) {
+                        const hNext = hastesData[i + 1];
+                        const profNext = parseFloat(hNext.profReal);
+                        if (!isNaN(profNext)) {
+                            const pxNext = perfilOriginX + hNext.dist;
+                            const ctNext = parseFloat(hNext.cotaTerreno) || 10;
+                            const pyRedeNext = (perfilOriginY + (ctNext * fatorPerfil)) - (profNext * fatorPerfil);
+                            addLine(add, 'REDE_PEAD_PERFIL', px, pyRede, pxNext, pyRedeNext, 1);
+                        }
+                    }
                 }
             }
-        });
-    }
 
-    /* ==================== 11. FOTOS ==================== */
-    function addFotoRow(data) {
-        const container = document.getElementById('fotosContainer');
-        const rowId = 'foto_' + (rowIdCounter++);
-        const div = document.createElement('div');
-        div.className = 'bg-slate-50 p-3 rounded-xl border space-y-2 image-preview-card';
-        div.dataset.rowId = rowId;
-        div.innerHTML = `
-            <div class="flex justify-between items-center no-print">
-                <span class="text-xs font-bold text-slate-700">Foto</span>
-                <button type="button" onclick="removeFotoCard('${rowId}')" class="text-red-500 hover:text-red-700 text-xs"><i class="fa-solid fa-trash"></i></button>
-            </div>
-            <input type="file" accept="image/*" onchange="handleFotoChange(event, '${rowId}')" class="w-full text-xs border rounded p-1 bg-white">
-            <div id="preview_${rowId}" class="hidden"><img src="" alt="Preview"></div>
-            <input type="text" id="legenda_${rowId}" placeholder="Legenda da foto" class="w-full text-xs p-1.5 border rounded bg-white">
-        `;
-        container.appendChild(div);
-        if (data) {
-            setVal(`legenda_${rowId}`, data.legenda);
-            if (data.base64) {
-                fotoBase64Map[rowId] = data.base64;
-                const prev = document.getElementById(`preview_${rowId}`);
-                prev.querySelector('img').src = data.base64;
-                prev.classList.remove('hidden');
-            }
+            add(0, 'ENDSEC');
+            add(0, 'EOF');
+
+            const blob = new Blob([dxf.join('\r\n')], { type: 'application/dxf' });
+            const link = document.createElement('a');
+            const nome = (document.getElementById('projNome').value || 'ASBUILT_REDE').replace(/\s+/g, '_');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${nome}_SIRGAS2000.dxf`;
+            link.click();
         }
-        updateFotosEmptyState();
-    }
-    function handleFotoChange(event, rowId) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            fotoBase64Map[rowId] = e.target.result;
-            const prev = document.getElementById(`preview_${rowId}`);
-            prev.querySelector('img').src = e.target.result;
-            prev.classList.remove('hidden');
-        };
-        reader.readAsDataURL(file);
-    }
-    function removeFotoCard(rowId) {
-        const card = document.querySelector(`[data-row-id="${rowId}"]`);
-        if (card) card.remove();
-        delete fotoBase64Map[rowId];
-        updateFotosEmptyState();
-    }
-    function collectFotos() {
-        return Array.from(document.querySelectorAll('#fotosContainer > div')).map(div => {
-            const rowId = div.dataset.rowId;
-            return {
-                rowId,
-                base64: fotoBase64Map[rowId] || '',
-                legenda: getVal(`legenda_${rowId}`)
+
+        function addLine(add, layer, x1, y1, x2, y2, color) {
+            add(0, 'LINE');
+            add(8, layer);
+            add(62, color);
+            add(10, x1.toFixed(4));
+            add(20, y1.toFixed(4));
+            add(30, '0.0');
+            add(11, x2.toFixed(4));
+            add(21, y2.toFixed(4));
+            add(31, '0.0');
+        }
+
+        function addText(add, layer, x, y, height, rotDeg, text, color) {
+            add(0, 'TEXT');
+            add(8, layer);
+            add(62, color);
+            add(10, x.toFixed(4));
+            add(20, y.toFixed(4));
+            add(30, '0.0');
+            add(40, height.toFixed(2));
+            add(50, rotDeg.toFixed(2));
+            add(1, text);
+        }
+
+        // 5. GERADOR DE SCRIPT .SCR PARA AUTOCAD
+        function exportSCR() {
+            if (geom.dist <= 0) {
+                alert('Informe coordenadas válidas primeiro.');
+                return;
+            }
+            const angleRad = Math.atan2(geom.n2 - geom.n1, geom.e2 - geom.e1);
+            const lado = document.getElementById('ladoAmarracao').value;
+            const perpAngle = lado === 'esquerda' ? angleRad + Math.PI / 2 : angleRad - Math.PI / 2;
+
+            let scr = [];
+            scr.push('OSMODE 0');
+            scr.push('-LAYER M REDE_PEAD_PLANTA C 1 REDE_PEAD_PLANTA ');
+            scr.push(`LINE ${geom.e1.toFixed(3)},${geom.n1.toFixed(3)} ${geom.e2.toFixed(3)},${geom.n2.toFixed(3)} `);
+
+            scr.push('-LAYER M AMARRACOES_PLANTA C 4 AMARRACOES_PLANTA ');
+            hastesData.forEach(h => {
+                const amar = parseFloat(h.amarracao);
+                if (!isNaN(amar) && amar > 0) {
+                    const ax2 = h.e + Math.cos(perpAngle) * amar;
+                    const ay2 = h.n + Math.sin(perpAngle) * amar;
+                    scr.push(`LINE ${h.e.toFixed(3)},${h.n.toFixed(3)} ${ax2.toFixed(3)},${ay2.toFixed(3)} `);
+                }
+            });
+
+            const blob = new Blob([scr.join('\r\n')], { type: 'text/plain' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `COMANDOS_AUTOCAD_ASBUILT.scr`;
+            link.click();
+        }
+
+        // 6. IMPORTAR / EXPORTAR CSV E COLAR DO EXCEL
+        function exportCSVTemplate() {
+            let csv = 'sep=;\nHaste;Distancia_m;Estaca;Este_E;Norte_N;Amarracao_Planta_m;Cota_Terreno_m;Profundidade_Real_m\n';
+            hastesData.forEach(h => {
+                csv += `H-${h.idx};${h.dist.toFixed(2)};${h.estacaStr};${h.e.toFixed(3)};${h.n.toFixed(3)};${h.amarracao};${h.cotaTerreno};${h.profReal}\n`;
+            });
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Planilha_Hastes_AsBuilt.csv`;
+            link.click();
+        }
+
+        function importCSVData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const lines = e.target.result.split(/\r?\n/).filter(l => l.trim() && !l.startsWith('sep=') && !l.startsWith('Haste'));
+                lines.forEach((line, idx) => {
+                    if (idx < hastesData.length) {
+                        const cols = line.split(';');
+                        if (cols.length >= 8) {
+                            hastesData[idx].amarracao = cols[5].replace(',', '.').trim();
+                            hastesData[idx].cotaTerreno = cols[6].replace(',', '.').trim();
+                            hastesData[idx].profReal = cols[7].replace(',', '.').trim();
+                        }
+                    }
+                });
+                renderHastesTable();
+                drawPreview();
             };
-        });
-    }
-    function restoreFotos(list) {
-        document.getElementById('fotosContainer').innerHTML = '';
-        for (const rowId in fotoBase64Map) delete fotoBase64Map[rowId];
-        if (Array.isArray(list)) {
-            list.forEach(item => addFotoRow(item));
+            reader.readAsText(file);
         }
-        updateFotosEmptyState();
-    }
-    function updateFotosEmptyState() {
-        const hasRows = document.querySelectorAll('#fotosContainer > div').length > 0;
-        document.getElementById('fotosEmptyMsg').classList.toggle('hidden', hasRows);
-    }
 
-    /* ==================== SALVAR / HISTÓRICO ==================== */
-    async function handleFormSubmit(e) {
-        e.preventDefault();
-        const btn = document.getElementById('btnSalvar');
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Salvando...';
+        function openPasteModal() {
+            document.getElementById('pasteModal').classList.remove('hidden');
+            document.getElementById('pasteModal').classList.add('flex');
+        }
 
-        const editingId = getVal('editingRecordId');
-        const record = {
-            id: editingId ? editingId : 'rdo_' + Date.now(),
-            createdAt: editingId ? (rdoHistory.find(r => r.id === editingId)?.createdAt || new Date().toISOString()) : new Date().toISOString(),
-            identificacao: {
-                obra: getVal('inputObra'),
-                numeroRDO: getVal('inputNumeroRDO'),
-                data: getVal('inputData'),
-                endereco: getVal('inputEndereco'),
-                cliente: getVal('inputCliente'),
-                fiscalizacao: getVal('inputFiscalizacao')
-            },
-            clima: {
-                manha: getVal('inputClimaManha'),
-                tarde: getVal('inputClimaTarde'),
-                impacto: radioVal('impactoClima'),
-                descImpacto: getVal('descImpactoClima'),
-                paralisacao: getVal('inputParalisacaoClima')
-            },
-            equipe: getVal('textEquipePresente'),
-            atividades: collectAtividades(),
-            testesPressao: collectTestesPressao(),
-            seguranca: collectSeguranca(),
-            ocorrencias: getVal('textOcorrencias'),
-            observacoesGerais: getVal('textObservacoesGerais'),
-            fotos: collectFotos(),
-            assinaturas: {
-                responsavel: getVal('inputAssinaturaResponsavel'),
-                fiscalizacao: getVal('inputAssinaturaFiscalizacao')
+        function closePasteModal() {
+            document.getElementById('pasteModal').classList.add('hidden');
+            document.getElementById('pasteModal').classList.remove('flex');
+        }
+
+        function processPastedData() {
+            const raw = document.getElementById('pasteTextarea').value.trim();
+            if (!raw) return;
+            const lines = raw.split(/\r?\n/);
+            lines.forEach((line, idx) => {
+                if (idx < hastesData.length) {
+                    const parts = line.split(/\t|;/);
+                    if (parts[0] !== undefined && parts[0].trim() !== '') hastesData[idx].amarracao = parts[0].replace(',', '.').trim();
+                    if (parts[1] !== undefined && parts[1].trim() !== '') hastesData[idx].cotaTerreno = parts[1].replace(',', '.').trim();
+                    if (parts[2] !== undefined && parts[2].trim() !== '') hastesData[idx].profReal = parts[2].replace(',', '.').trim();
+                }
+            });
+            renderHastesTable();
+            drawPreview();
+            closePasteModal();
+        }
+
+        // 7. PERSISTÊNCIA LOCAL E HISTÓRICO
+        function saveDraft() {
+            const draft = {
+                projNome: document.getElementById('projNome').value,
+                projTrecho: document.getElementById('projTrecho').value,
+                utmZona: document.getElementById('utmZona').value,
+                estacaIni: document.getElementById('estacaIni').value,
+                metroIni: document.getElementById('metroIni').value,
+                coordE1: document.getElementById('coordE1').value,
+                coordN1: document.getElementById('coordN1').value,
+                coordE2: document.getElementById('coordE2').value,
+                coordN2: document.getElementById('coordN2').value,
+                passoAmarracao: document.getElementById('passoAmarracao').value,
+                passoProfundidade: document.getElementById('passoProfundidade').value,
+                fatorEscalaPerfil: document.getElementById('fatorEscalaPerfil').value,
+                ladoAmarracao: document.getElementById('ladoAmarracao').value,
+                hastesData
+            };
+            localStorage.setItem('asbuilt_cad_draft', JSON.stringify(draft));
+            const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('autoSaveBadge').innerHTML = `<i class="fa-solid fa-check text-emerald-400 mr-1"></i>Rascunho salvo ${time}`;
+        }
+
+        function loadDraft() {
+            const raw = localStorage.getItem('asbuilt_cad_draft');
+            if (!raw) return;
+            try {
+                const d = JSON.parse(raw);
+                if (d.projNome) document.getElementById('projNome').value = d.projNome;
+                if (d.projTrecho) document.getElementById('projTrecho').value = d.projTrecho;
+                if (d.utmZona) document.getElementById('utmZona').value = d.utmZona;
+                if (d.estacaIni !== undefined) document.getElementById('estacaIni').value = d.estacaIni;
+                if (d.metroIni !== undefined) document.getElementById('metroIni').value = d.metroIni;
+                if (d.coordE1) document.getElementById('coordE1').value = d.coordE1;
+                if (d.coordN1) document.getElementById('coordN1').value = d.coordN1;
+                if (d.coordE2) document.getElementById('coordE2').value = d.coordE2;
+                if (d.coordN2) document.getElementById('coordN2').value = d.coordN2;
+                if (d.passoAmarracao) document.getElementById('passoAmarracao').value = d.passoAmarracao;
+                if (d.passoProfundidade) document.getElementById('passoProfundidade').value = d.passoProfundidade;
+                if (d.fatorEscalaPerfil) document.getElementById('fatorEscalaPerfil').value = d.fatorEscalaPerfil;
+                if (d.ladoAmarracao) document.getElementById('ladoAmarracao').value = d.ladoAmarracao;
+                if (d.hastesData) hastesData = d.hastesData;
+            } catch (e) {}
+        }
+
+        function saveCurrentProject() {
+            const proj = {
+                id: 'CAD-' + Date.now(),
+                dataHora: new Date().toLocaleString('pt-BR'),
+                nome: document.getElementById('projNome').value || 'Trecho Sem Nome',
+                trecho: document.getElementById('projTrecho').value || '-',
+                extensao: geom.dist.toFixed(2),
+                fator: document.getElementById('fatorEscalaPerfil').value,
+                state: JSON.parse(localStorage.getItem('asbuilt_cad_draft') || '{}')
+            };
+            savedProjects.unshift(proj);
+            localStorage.setItem('asbuilt_cad_history', JSON.stringify(savedProjects));
+            updateHistoryBadge();
+            renderSavedProjects();
+            alert('Trecho As-Built salvo no histórico!');
+        }
+
+        function updateHistoryBadge() {
+            document.getElementById('historyBadge').innerText = savedProjects.length;
+        }
+
+        function renderSavedProjects() {
+            const container = document.getElementById('savedProjectsContainer');
+            if (savedProjects.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Nenhum trecho salvo ainda.</p>';
+                return;
             }
-        };
-
-        const previousHistory = rdoHistory.slice();
-
-        if (editingId) {
-            const idx = rdoHistory.findIndex(r => r.id === editingId);
-            if (idx >= 0) rdoHistory[idx] = record;
-        } else {
-            rdoHistory.unshift(record);
-        }
-
-        const ok = await saveHistoryToStorage();
-
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-2"></i> Salvar no Histórico';
-
-        if (!ok) {
-            rdoHistory = previousHistory;
-            return;
-        }
-
-        showStorageStatus('Relatório salvo com sucesso!', 'success');
-        resetForm();
-        updateHistoryBadge();
-        renderHistory(rdoHistory);
-        switchTab('historyTab');
-    }
-
-    function resetForm() {
-        document.getElementById('rdoForm').reset();
-        setVal('editingRecordId', '');
-        toggleNC('descImpactoClima', false);
-        document.getElementById('atividadesTableBody').innerHTML = '';
-        addAtividadeRow();
-        document.getElementById('fotosContainer').innerHTML = '';
-        for (const k in fotoBase64Map) delete fotoBase64Map[k];
-        renderTestesTable();
-        renderSegurancaCards();
-        setDefaultDateAndNumero();
-        updateAtividadesEmptyState();
-        updateFotosEmptyState();
-    }
-
-    function renderHistory(list) {
-        const container = document.getElementById('historyContainer');
-        if (!list.length) {
-            container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6 bg-white rounded-2xl border">Nenhum RDO salvo no histórico.</p>';
-            return;
-        }
-        container.innerHTML = list.map(r => `
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap justify-between items-center gap-3">
-                <div class="flex items-center gap-3">
-                    <input type="checkbox" value="${r.id}" class="history-checkbox rounded">
+            container.innerHTML = '';
+            savedProjects.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'p-4 border border-slate-200 rounded-xl flex flex-wrap justify-between items-center gap-3 bg-slate-50';
+                div.innerHTML = `
                     <div>
-                        <div class="flex items-center gap-2">
-                            <span class="font-bold text-xs text-aco-900">RDO Nº ${escapeHtml(r.identificacao.numeroRDO)}</span>
-                            <span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full text-slate-600">${escapeHtml(r.identificacao.data)}</span>
-                        </div>
-                        <p class="text-xs text-slate-600">${escapeHtml(r.identificacao.obra)}</p>
+                        <span class="text-xs font-bold text-blue-900 block proj-title"></span>
+                        <span class="text-[11px] text-slate-500 font-mono">Extensão: ${p.extensao} m | Escala Perfil: ${p.fator}x | ${p.dataHora}</span>
                     </div>
-                </div>
-                <div class="flex gap-2">
-                    <button type="button" onclick="viewRecord('${r.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"><i class="fa-solid fa-eye mr-1"></i> Ver</button>
-                    <button type="button" onclick="editRecord('${r.id}')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-xs font-bold"><i class="fa-solid fa-pen mr-1"></i> Editar</button>
-                    <button type="button" onclick="deleteRecord('${r.id}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-bold"><i class="fa-solid fa-trash mr-1"></i> Excluir</button>
-                </div>
-            </div>
-        `).join('');
-    }
-
-    function editRecord(id) {
-        const r = rdoHistory.find(item => item.id === id);
-        if (!r) return;
-        switchTab('formTab');
-        setVal('editingRecordId', r.id);
-        setVal('inputObra', r.identificacao.obra);
-        setVal('inputNumeroRDO', r.identificacao.numeroRDO);
-        setVal('inputData', r.identificacao.data);
-        setVal('inputEndereco', r.identificacao.endereco);
-        setVal('inputCliente', r.identificacao.cliente);
-        setVal('inputFiscalizacao', r.identificacao.fiscalizacao);
-
-        setVal('inputClimaManha', r.clima.manha);
-        setVal('inputClimaTarde', r.clima.tarde);
-        setRadio('impactoClima', r.clima.impacto);
-        if (r.clima.impacto === 'Sim') {
-            toggleNC('descImpactoClima', true);
-            setVal('descImpactoClima', r.clima.descImpacto);
-        } else {
-            toggleNC('descImpactoClima', false);
-            setVal('descImpactoClima', '');
+                    <div class="flex gap-2">
+                        <button onclick="loadSavedProject('${p.id}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold">Abrir no Editor</button>
+                        <button onclick="deleteSavedProject('${p.id}')" class="px-2.5 py-1.5 text-red-600 hover:bg-red-100 rounded-lg text-xs font-bold"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                `;
+                div.querySelector('.proj-title').innerText = `${p.nome} (${p.trecho})`;
+                container.appendChild(div);
+            });
         }
-        setVal('inputParalisacaoClima', r.clima.paralisacao);
 
-        setVal('textEquipePresente', r.equipe || '');
-
-        document.getElementById('atividadesTableBody').innerHTML = '';
-        if (Array.isArray(r.atividades)) {
-            r.atividades.forEach(item => addAtividadeRow(item));
+        function loadSavedProject(id) {
+            const found = savedProjects.find(p => p.id === id);
+            if (!found) return;
+            localStorage.setItem('asbuilt_cad_draft', JSON.stringify(found.state));
+            loadDraft();
+            recalculateGeometry();
+            switchTab('editorTab');
         }
-        updateAtividadesEmptyState();
 
-        restoreTestesPressao(r.testesPressao);
-        restoreSeguranca(r.seguranca);
-
-        setVal('textOcorrencias', r.ocorrencias);
-        setVal('textObservacoesGerais', r.observacoesGerais);
-
-        restoreFotos(r.fotos);
-
-        setVal('inputAssinaturaResponsavel', r.assinaturas?.responsavel);
-        setVal('inputAssinaturaFiscalizacao', r.assinaturas?.fiscalizacao);
-    }
-
-    async function deleteRecord(id) {
-        if (!confirm('Deseja realmente excluir este RDO?')) return;
-        const previousHistory = rdoHistory.slice();
-        rdoHistory = rdoHistory.filter(r => r.id !== id);
-        const ok = await saveHistoryToStorage();
-        if (!ok) {
-            rdoHistory = previousHistory;
-            return;
+        function deleteSavedProject(id) {
+            if (confirm('Excluir este trecho salvo?')) {
+                savedProjects = savedProjects.filter(p => p.id !== id);
+                localStorage.setItem('asbuilt_cad_history', JSON.stringify(savedProjects));
+                updateHistoryBadge();
+                renderSavedProjects();
+            }
         }
-        updateHistoryBadge();
-        renderHistory(rdoHistory);
-    }
 
-    function viewRecord(id) {
-        editRecord(id);
-        setTimeout(() => window.print(), 300);
-    }
-
-    function toggleSelectAll(checkbox) {
-        document.querySelectorAll('.history-checkbox').forEach(cb => cb.checked = checkbox.checked);
-    }
-
-    function applyHistoryFilter() {
-        const text = document.getElementById('filterSearch').value.toLowerCase();
-        const date = document.getElementById('filterDate').value;
-        const filtered = rdoHistory.filter(r => {
-            const matchText = !text || (r.identificacao.obra + ' ' + r.identificacao.numeroRDO).toLowerCase().includes(text);
-            const matchDate = !date || r.identificacao.data === date;
-            return matchText && matchDate;
-        });
-        renderHistory(filtered);
-    }
-
-    function clearHistoryFilters() {
-        document.getElementById('filterSearch').value = '';
-        document.getElementById('filterDate').value = '';
-        renderHistory(rdoHistory);
-    }
-
-    function updateHistoryBadge() {
-        document.getElementById('historyBadge').innerText = rdoHistory.length;
-    }
-
-    function exportToCSV() {
-        const selectedIds = Array.from(document.querySelectorAll('.history-checkbox:checked')).map(cb => cb.value);
-        const listToExport = selectedIds.length ? rdoHistory.filter(r => selectedIds.includes(r.id)) : rdoHistory;
-        if (!listToExport.length) {
-            alert('Nenhum RDO selecionado para exportar.');
-            return;
+        function clearSavedProjects() {
+            if (confirm('Remover todos os trechos salvos?')) {
+                savedProjects = [];
+                localStorage.setItem('asbuilt_cad_history', '[]');
+                updateHistoryBadge();
+                renderSavedProjects();
+            }
         }
-        let csv = 'ID,RDO,Data,Obra,Cliente\n';
-        listToExport.forEach(r => {
-            csv += `"${r.id}","${r.identificacao.numeroRDO}","${r.identificacao.data}","${r.identificacao.obra}","${r.identificacao.cliente}"\n`;
-        });
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'rdo_export.csv';
-        a.click();
-    }
 
-    function exportToPDF() {
-        const selectedIds = Array.from(document.querySelectorAll('.history-checkbox:checked')).map(cb => cb.value);
-        if (!selectedIds.length) {
-            alert('Selecione pelo menos um RDO no histórico para imprimir / gerar PDF.');
-            return;
+        function switchTab(tabId) {
+            document.getElementById('editorTab').classList.toggle('hidden', tabId !== 'editorTab');
+            document.getElementById('historyTab').classList.toggle('hidden', tabId !== 'historyTab');
         }
-        editRecord(selectedIds[0]);
-        setTimeout(() => window.print(), 300);
-    }
-</script>
-
+    </script>
 </body>
 </html>
